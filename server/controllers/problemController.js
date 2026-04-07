@@ -160,12 +160,16 @@ const MOCK_PROBLEMS = [
 
 export const getAllProblems = async (req, res) => {
   try {
-    const { limit = 20, offset = 0, difficulty, topic, search } = req.query;
+    const { difficulty, topic, search } = req.query;
+
+    // ✅ SAFE parsing (NO NaN issue)
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const offset = Math.min(parseInt(req.query.offset) || 0, 10000);
 
     try {
       const problems = await Problem.getAll(
-        Math.min(parseInt(limit), 100),
-        Math.min(parseInt(offset), 10000),
+        limit,
+        offset,
         { difficulty, topic, search }
       );
 
@@ -173,32 +177,43 @@ export const getAllProblems = async (req, res) => {
         success: true,
         data: problems,
       });
+
     } catch (dbError) {
       console.log('Database unavailable, using mock data:', dbError.message);
+
       let problems = MOCK_PROBLEMS;
 
+      // ✅ Filters
       if (difficulty) {
         problems = problems.filter(
           (p) => p.difficulty.toLowerCase() === difficulty.toLowerCase()
         );
       }
 
-      if (search) {
-        const q = search.toLowerCase();
-        problems = problems.filter((p) => p.title.toLowerCase().includes(q));
+      if (topic) {
+        problems = problems.filter(
+          (p) => p.topic?.toLowerCase().includes(topic.toLowerCase())
+        );
       }
 
+      if (search) {
+        const q = search.toLowerCase();
+        problems = problems.filter(
+          (p) => p.title.toLowerCase().includes(q)
+        );
+      }
+
+      // ✅ SAFE slicing
       return res.json({
         success: true,
-        data: problems.slice(
-          parseInt(offset) || 0,
-          (parseInt(offset) || 0) + parseInt(limit || 20)
-        ),
+        data: problems.slice(offset, offset + limit),
         _note: 'Using mock data - database connection failed',
       });
     }
+
   } catch (error) {
     console.error('Get problems error:', error);
+
     res.status(500).json({
       success: false,
       message: 'Failed to fetch problems',

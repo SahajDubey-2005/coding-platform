@@ -109,30 +109,33 @@ export const Problem = {
    * Get all problems with pagination
    */
   getAll: async (limit = 20, offset = 0, filters = {}) => {
-    let sql =
-      'SELECT id, title, difficulty, topic, tags, accepted_count, submission_count FROM problems WHERE 1=1';
-    const params = [];
+  let sql =
+    'SELECT id, title, difficulty, topic, tags, accepted_count, submission_count FROM problems WHERE 1=1';
+  const params = [];
 
-    if (filters.difficulty) {
-      sql += ' AND difficulty = ?';
-      params.push(filters.difficulty);
-    }
+  if (filters.difficulty) {
+    sql += ' AND difficulty = ?';
+    params.push(filters.difficulty);
+  }
 
-    if (filters.topic) {
-      sql += ' AND topic = ?';
-      params.push(filters.topic);
-    }
+  if (filters.topic) {
+    sql += ' AND topic = ?';
+    params.push(filters.topic);
+  }
 
-    if (filters.search) {
-      sql += ' AND title LIKE ?';
-      params.push(`%${filters.search}%`);
-    }
+  if (filters.search) {
+    sql += ' AND title LIKE ?';
+    params.push(`%${filters.search}%`);
+  }
 
-    sql += ' LIMIT ? OFFSET ?';
-    params.push(limit, offset);
+  // ✅ SAFE LIMIT OFFSET FIX
+  const safeLimit = Number.isInteger(limit) ? limit : 20;
+  const safeOffset = Number.isInteger(offset) ? offset : 0;
 
-    return await query(sql, params);
-  },
+  sql += ` LIMIT ${safeLimit} OFFSET ${safeOffset}`;
+
+  return await query(sql, params);
+},
 
   /**
    * Create problem

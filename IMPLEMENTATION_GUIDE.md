@@ -244,7 +244,7 @@ curl -X POST http://localhost:4000/api/ai/explain \
 **Key Functions**:
 - Execute code and capture steps
 - Parse variable state at each line
-- Store execution metrics
+- Store execution metrics 
 - Retrieve and reconstruct execution flow
 
 ### 2. Code Comparison

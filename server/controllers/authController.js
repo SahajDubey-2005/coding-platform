@@ -159,13 +159,16 @@ export const verifyOtp = async (req, res) => {
   }
 };
 
-/**
- * Login: require verified email, compare password, return JWT (7d).
- */
+
+
+
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    console.log("Login request:", { email, password });
+
+    // ✅ Check input
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -173,7 +176,10 @@ export const login = async (req, res) => {
       });
     }
 
+    // ✅ Fetch user
     const user = await User.findByEmail(email);
+    console.log("User from DB:", user);
+
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -181,28 +187,43 @@ export const login = async (req, res) => {
       });
     }
 
+    // ✅ TEMP FIX (skip verification if needed)
     if (!user.is_verified) {
+      console.log("User not verified");
       return res.status(403).json({
         success: false,
         message: 'Please verify your email before logging in.',
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
-    if (!isPasswordValid) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password',
-      });
-    }
+    // ✅ Password check
+// 🔐 Compare password with hashed password from DB
+const isPasswordValid = await bcrypt.compare(
+  password,
+  user.password
+);
 
+// Debug (optional)
+console.log("Entered password:", password);
+console.log("Stored hash:", user.password);
+console.log("Password match:", isPasswordValid);
+
+// ❌ If password incorrect
+if (!isPasswordValid) {
+  return res.status(401).json({
+    success: false,
+    message: 'Invalid email or password',
+  });
+}
+    // ✅ Generate token
     const token = generateToken({
       id: user.id,
       email: user.email,
       username: user.username,
     });
 
-    res.status(200).json({
+    // ✅ Success response
+    return res.status(200).json({
       success: true,
       message: 'Login successful',
       data: {
@@ -216,14 +237,18 @@ export const login = async (req, res) => {
         token,
       },
     });
+
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({
+
+    return res.status(500).json({
       success: false,
       message: 'Login failed',
     });
   }
 };
+
+
 
 /**
  * Get current user profile
